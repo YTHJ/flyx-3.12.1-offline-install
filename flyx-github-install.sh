@@ -38,57 +38,33 @@ PASS_ARGS=()
 
 usage() {
   cat <<'EOF'
-FLYX 3.12.1 离线安装 — GitHub 一键下载并运行脚本
+FLYX 3.12.1 离线安装 — GitHub 一键脚本
 
-用法:
-  curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/main/flyx-github-install.sh \
-    | sudo bash -s -- [选项] <local-ssh|http> [-- flyx-install.sh 参数...]
+一键安装（二选一）:
+  SSH 版:  curl -fsSL <本脚本URL> | sudo bash -s -- ssh
+  HTTP 版: curl -fsSL <本脚本URL> | sudo bash -s -- http
 
-  sudo bash flyx-github-install.sh [选项] <local-ssh|http> [-- flyx-install.sh 参数...]
+只下载不安装: 在上面的命令后加 --download-only
+不加版本参数直接运行: 交互选择版本（SSH / HTTP、安装 / 只下载）
 
-版本（必选其一，分别下载到不同文件夹）:
-  local-ssh          本地 SSH 版：下载到 <目录>/local-ssh/，然后自动运行 flyx-install.sh
-  http               HTTP 源版：下载到 <目录>/http/，启动 HTTP 分发服务（默认 8080），
-                     再通过该 HTTP 地址自动安装面板
+版本:
+  ssh / local-ssh   本地 SSH 版 -> <目录>/local-ssh，下载后自动安装面板
+  http              HTTP 源版   -> <目录>/http，启动 8080 分发并通过 HTTP 自动安装面板
 
-选项:
+常用选项:
+  --download-only    只下载并校验，不运行
   --base-dir DIR     安装根目录（默认 /opt/flyx-3.12.1-offline）
-                     两个版本分别位于 <DIR>/local-ssh 和 <DIR>/http
-  --repo OWNER/REPO  GitHub 仓库（默认 YTHJ/flyx-3.12.1-offline-install）
-  --tag TAG          Release 标签（默认 v3.12.1）
-  --mirror URL       GitHub 加速地址（也支持环境变量 FLYX_GH_MIRROR，
-                     留空时先直连 GitHub，失败后自动尝试 gcode.hostcentral.cc）
-  --no-mirror        不使用 GitHub 加速，只直连 GitHub
-  --cache-tar FILE   使用本地已下载的离线包（需 SHA256 一致，校验后跳过下载）
-  --redownload       已存在时重新下载/解压（旧目录自动改名备份）
-  --no-run           只下载并校验，不自动运行
-  --http-url URL     HTTP 源版对外地址（默认自动取本机 IP:8080，如 http://1.2.3.4:8080）
+  --mirror URL       GitHub 加速地址（默认先直连，失败后自动尝试加速）
+  --no-mirror        只直连 GitHub
+  --http-url URL     HTTP 源版对外地址（默认 http://本机IP:8080）
   --serve-port PORT  HTTP 源版分发端口（默认 8080）
-  --serve-mode MODE  HTTP 源版分发方式: docker | python3（默认有 python3 用 python3）
-  --serve-only       HTTP 源版只启动分发服务，不自动安装面板
+  --serve-only       HTTP 源版只启动分发服务，不安装面板
+  --redownload       强制重新下载/解压
+  --cache-tar FILE   使用本地离线包（SHA256 需一致）
   --                 之后的参数原样传给 flyx-install.sh
   -h, --help         显示本帮助
 
-常用示例:
-  # 本地 SSH 版：只装面板（默认 SQLite，端口 6366/6365，账号 admin_user/admin_user）
-  curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/main/flyx-github-install.sh \
-    | sudo bash -s -- local-ssh
-
-  # 本地 SSH 版：面板 + 本机 Agent（native）
-  curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/main/flyx-github-install.sh \
-    | sudo bash -s -- local-ssh -- --with-agent
-
-  # 本地 SSH 版：在节点服务器上安装 Agent
-  curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/main/flyx-github-install.sh \
-    | sudo bash -s -- local-ssh -- agent -a 1.2.3.4:6365 -s 服务器密钥
-
-  # HTTP 源版：下载到 /opt/flyx-3.12.1-offline/http，启动 8080 分发并通过 HTTP 安装面板
-  curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/main/flyx-github-install.sh \
-    | sudo bash -s -- http
-
-  # HTTP 源版：只下载和启动分发服务（作为独立 HTTP 源服务器使用）
-  curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/main/flyx-github-install.sh \
-    | sudo bash -s -- http --serve-only
+更多说明: 安装使用说明书.md / README.md
 EOF
 }
 
@@ -113,7 +89,7 @@ while [[ $# -gt 0 ]]; do
     --no-mirror)    NO_MIRROR="true"; shift ;;
     --cache-tar)    CACHE_TAR="${2:?缺少参数}"; shift 2 ;;
     --redownload)   REDOWNLOAD="true"; shift ;;
-    --no-run)       NO_RUN="true"; shift ;;
+    --no-run|--download-only) NO_RUN="true"; shift ;;
     --http-url)     HTTP_URL="${2:?缺少参数}"; shift 2 ;;
     --serve-port)   SERVE_PORT="${2:?缺少参数}"; shift 2 ;;
     --serve-mode)   SERVE_MODE="${2:?缺少参数}"; shift 2 ;;
@@ -139,8 +115,27 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$VERSION_KIND" ]]; then
-  usage >&2
-  die "必须指定版本: local-ssh 或 http"
+  if { true </dev/tty; } 2>/dev/null; then
+    {
+      echo "请选择要安装的版本:"
+      echo "  1) 本地 SSH 版（下载并自动安装）"
+      echo "  2) HTTP 源版（下载并自动安装）"
+      echo "  3) 本地 SSH 版（只下载）"
+      echo "  4) HTTP 源版（只下载）"
+      printf "输入 1-4 [默认 1]: "
+    } > /dev/tty
+    read -r choice < /dev/tty || choice=""
+    case "$choice" in
+      ""|1) VERSION_KIND="local-ssh" ;;
+      2)    VERSION_KIND="http" ;;
+      3)    VERSION_KIND="local-ssh"; NO_RUN="true" ;;
+      4)    VERSION_KIND="http"; NO_RUN="true" ;;
+      *) die "无效选择: $choice" ;;
+    esac
+  else
+    usage >&2
+    die "请指定版本: ssh 或 http"
+  fi
 fi
 
 [[ "${EUID:-$(id -u)}" -eq 0 ]] || die "请用 root 运行（curl ... | sudo bash -s -- ...）"
@@ -218,20 +213,22 @@ download_tar() { # $1=目标路径
 
   mkdir -p "$(dirname "$dest")"
   for src in "${candidates[@]}"; do
-    log "下载离线包: $src"
-    info "保存到: $dest（约 938 MiB，请耐心等待）"
+    log "下载离线包（约 938 MiB）: $src"
+    info "保存到: $dest"
     rm -f "$dest.part"
     if command -v curl >/dev/null 2>&1; then
-      curl -fL --connect-timeout 15 --retry 3 --retry-delay 2 \
-        -C - -o "$dest.part" "$src" || true
+      local progress=(--progress-bar)
+      [[ -t 2 ]] || progress=(--no-progress-meter)
+      curl -fL --connect-timeout 15 --retry 3 --retry-delay 2 -C - \
+        "${progress[@]}" -o "$dest.part" "$src" || true
     elif command -v wget >/dev/null 2>&1; then
-      wget -c -T 20 -O "$dest.part" "$src" || true
+      wget -c -T 20 -q -O "$dest.part" "$src" || true
     else
       die "需要 curl 或 wget 才能下载离线包"
     fi
     if [[ -f "$dest.part" ]] && verify_tar "$dest.part"; then
       mv -f "$dest.part" "$dest"
-      log "离线包下载并校验完成: $ASSET_NAME"
+      log "离线包 SHA256 校验通过"
       return 0
     fi
     echo "下载失败或 SHA256 不匹配: $src" >&2
@@ -276,7 +273,7 @@ extract_tar() { # $1=本地离线包 tar.gz
   mkdir -p "$BASE_DIR"
   tmp="$(mktemp -d "$BASE_DIR/.extract.XXXXXX")"
 
-  log "解压离线包到临时目录 ..."
+  log "解压并校验离线包 ..."
   if ! tar -xzf "$tarfile" -C "$tmp" --strip-components=1; then
     rm -rf "$tmp"
     die "解压失败: $tarfile"
@@ -284,7 +281,6 @@ extract_tar() { # $1=本地离线包 tar.gz
   [[ -f "$tmp/VERSION" && -f "$tmp/flyx-install.sh" && -f "$tmp/SHA256SUMS.txt" ]] \
     || { rm -rf "$tmp"; die "压缩包结构异常（缺少 VERSION / flyx-install.sh / SHA256SUMS.txt）"; }
 
-  log "校验解压后的离线包（SHA256SUMS.txt）..."
   if ! verify_extracted "$tmp"; then
     rm -rf "$tmp"
     die "离线包内部文件校验失败，已中止"
@@ -321,6 +317,9 @@ SHA256:   $ASSET_SHA256
 EOF
   log "离线包已就绪: $TARGET_DIR（$ARCH）"
 }
+
+echo "FLYX $PKG_VERSION 离线安装 — GitHub 一键脚本（$VERSION_KIND，$ARCH）"
+echo ""
 
 # ---------- 获取并解压离线包 ----------
 if [[ "$REDOWNLOAD" != "true" ]] && target_complete; then
@@ -389,7 +388,7 @@ run_local_ssh() {
     return 0
   fi
 
-  log "本地 SSH 版：自动运行 $TARGET_DIR/flyx-install.sh"
+  log "开始安装（本地 SSH 版）..."
   cd "$TARGET_DIR"
   if (( ${#PASS_ARGS[@]} > 0 )); then
     bash ./flyx-install.sh "${PASS_ARGS[@]}"
@@ -491,7 +490,7 @@ run_http() {
     return 0
   fi
 
-  log "HTTP 源版：通过 HTTP 地址自动安装面板（--url $HTTP_URL）"
+  log "开始通过 HTTP 安装面板（--url $HTTP_URL）..."
   chmod +x "$remote_script" 2>/dev/null || true
   if (( ${#PASS_ARGS[@]} > 0 )); then
     bash "$remote_script" --url "$HTTP_URL" "${PASS_ARGS[@]}"
@@ -504,9 +503,6 @@ run_http() {
   fi
   info "HTTP 分发服务仍在本机 $SERVE_PORT 端口运行，可用于后续节点安装"
 }
-
-echo "FLYX $PKG_VERSION 离线安装 — GitHub 一键脚本（$VERSION_KIND，$ARCH）"
-echo ""
 
 case "$VERSION_KIND" in
   local-ssh) run_local_ssh ;;

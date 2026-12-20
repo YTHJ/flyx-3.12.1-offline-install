@@ -7,7 +7,7 @@
 
 | 版本 | 仓库目录 | 一键命令 |
 | --- | --- | --- |
-| 本地 SSH 版 | `local-ssh/` | `curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/main/flyx-github-install.sh \| sudo bash -s -- local-ssh` |
+| 本地 SSH 版 | `local-ssh/` | `curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/main/flyx-github-install.sh \| sudo bash -s -- ssh` |
 | HTTP 源版 | `http/` | `curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/main/flyx-github-install.sh \| sudo bash -s -- http` |
 
 一键脚本会把完整离线包分别解压到：
