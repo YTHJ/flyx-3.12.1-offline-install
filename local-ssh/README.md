@@ -23,6 +23,19 @@ sudo bash local-ssh/run.sh --download-only
 sudo bash local-ssh/run.sh -- --with-agent
 ```
 
+## 共享开关（8080 节点安装脚本分发）
+
+在离线包目录内本地执行即可开关共享：
+
+```bash
+cd /opt/flyx-3.12.1-offline/local-ssh
+sudo bash flyx-install.sh share status   # 查看共享状态
+sudo bash flyx-install.sh share on       # 开启共享（启动 8080 分发）
+sudo bash flyx-install.sh share off      # 关闭共享（停止分发）
+```
+
+共享服务只允许指向完整离线包目录，拒绝部署目录（`/opt/flyx-panel`）或任何包含 `.env` 的目录；Caddy / python3 模式都会隐藏点文件、关闭目录列表，`.env` 无法通过 8080 下载。
+
 ## 离线包已下载后手动执行
 
 ```bash

@@ -23,14 +23,25 @@ sudo bash http/run.sh --download-only
 sudo bash http/run.sh --serve-only
 ```
 
+## 共享开关（本地启停 8080 分发）
+
+```bash
+cd /opt/flyx-3.12.1-offline/http
+sudo bash flyx-install.sh share status   # 查看共享状态
+sudo bash flyx-install.sh share on       # 开启共享（启动 8080 分发）
+sudo bash flyx-install.sh share off      # 关闭共享（停止分发）
+```
+
+共享服务只允许指向完整离线包目录，拒绝部署目录（`/opt/flyx-panel`）或任何包含 `.env` 的目录；Caddy / python3 模式都会隐藏点文件、关闭目录列表，`.env` 无法通过 8080 下载。
+
 ## 手动使用
 
 HTTP 源服务器：
 
 ```bash
 cd /opt/flyx-3.12.1-offline/http
-sudo bash flyx-install.sh serve              # 默认 8080，python3/docker 自动选择
-sudo bash flyx-install.sh serve-stop
+sudo bash flyx-install.sh share on           # 默认 8080，docker 模式；加 --serve-mode python3 可免 Docker
+sudo bash flyx-install.sh share off
 ```
 
 其他服务器（面板 / 节点）：

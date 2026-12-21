@@ -16,7 +16,7 @@ DEFAULT_REPO="YTHJ/flyx-3.12.1-offline-install"
 DEFAULT_TAG="v3.12.1"
 PKG_VERSION="3.12.1"
 ASSET_NAME="flyx-oneclick-3.12.1.tar.gz"
-ASSET_SHA256="b110f0376221f395c09922bc5d167d5757dd3bca1247a896079a5fa2c65843aa"
+ASSET_SHA256="1e052099a9c38d32cd1525e460f1ac53bb7503e3f3ff866de9d2a738868b7318"
 DEFAULT_BASE_DIR="/opt/flyx-3.12.1-offline"
 DEFAULT_MIRROR="gcode.hostcentral.cc"
 GITHUB_BASE="${FLYX_GITHUB_BASE:-https://github.com}"
@@ -63,6 +63,12 @@ FLYX 3.12.1 离线安装 — GitHub 一键脚本
   --cache-tar FILE   使用本地离线包（SHA256 需一致）
   --                 之后的参数原样传给 flyx-install.sh
   -h, --help         显示本帮助
+
+下载后本地开关共享（8080 节点安装脚本分发）:
+  cd /opt/flyx-3.12.1-offline/local-ssh   # HTTP 源版改为 .../http
+  sudo bash flyx-install.sh share status  # 查看共享状态
+  sudo bash flyx-install.sh share on      # 开启共享
+  sudo bash flyx-install.sh share off     # 关闭共享
 
 更多说明: 安装使用说明书.md / README.md
 EOF
@@ -313,7 +319,7 @@ SHA256:   $ASSET_SHA256
   - 本目录是完整离线安装包（解压自 Release 资产），已有文件均未修改。
   - 完整性校验: bash flyx-install.sh verify
   - 本地 SSH 版默认运行: sudo bash flyx-install.sh
-  - HTTP 源版分发服务:   sudo bash scripts/serve.sh start --port 8080
+  - HTTP 源版分发服务:   sudo bash flyx-install.sh share on --port 8080
 EOF
   log "离线包已就绪: $TARGET_DIR（$ARCH）"
 }
@@ -366,7 +372,7 @@ is_panel_run() {
   local a
   for a in "${PASS_ARGS[@]}"; do
     case "$a" in
-      agent|docker|kernels|serve|serve-stop|uninstall-panel|uninstall-agent|verify|help)
+      agent|docker|kernels|share|serve|serve-stop|uninstall-panel|uninstall-agent|verify|help)
         return 1 ;;
     esac
   done

@@ -23,6 +23,24 @@ curl -fsSL https://raw.githubusercontent.com/YTHJ/flyx-3.12.1-offline-install/ma
 
 只有一个脚本 `flyx-github-install.sh`：传 `ssh` 或 `http` 即分别下载对应版本；不带参数运行会出现版本菜单。更多选项（加速地址、只启动分发、面板 + Agent 等）和手动安装见 **[安装使用说明书.md](安装使用说明书.md)**。
 
+## 共享开关（本地启停 8080 分发服务）
+
+安装后默认会自动启动 8080 节点安装脚本分发服务；也可以进入离线包目录，用一键脚本手动开关共享：
+
+```bash
+cd /opt/flyx-3.12.1-offline/local-ssh   # HTTP 源版改成 /opt/flyx-3.12.1-offline/http
+sudo bash flyx-install.sh share status  # 查看共享状态
+sudo bash flyx-install.sh share on      # 开启共享（启动 8080 分发）
+sudo bash flyx-install.sh share off     # 关闭共享（停止分发）
+
+# 可选：用 python3 模式或指定端口（默认 docker / 8080）
+sudo bash flyx-install.sh share on --serve-mode python3 --port 8080
+```
+
+> 共享服务只允许指向完整离线包目录；若目录是面板部署目录（如 `/opt/flyx-panel`）或包含 `.env`，会直接拒绝启动。docker（Caddy）和 python3 模式都会隐藏点文件、关闭目录列表，`.env` 不会通过 8080 被下载。装完节点后建议执行 `share off` 关闭共享，或用防火墙限制来源 IP。
+>
+> 原 `serve` / `serve-stop` 模块继续兼容，等价于 `share on` / `share off`。
+
 ## 安装截图
 
 本地 SSH 版（GitHub 一键安装实测）：
@@ -44,7 +62,7 @@ HTTP 源版（GitHub 一键安装实测）：
 - **许可证**：GPLv3 / Apache 2.0（`LICENSE`、`LICENSE-APACHE`、`NOTICE` 原样取自原项目）。
 - **原始源码归档**：`source/flyx-3.12.1-source.tar.gz`，SHA256 `ee68ee419fb1fc67c664162c2af2889ce0fd4a0c65e2e1592b41586ca557a23b`
 - **原项目全部文件 SHA256**：`original/ORIGINAL_SHA256SUMS.txt`（1546 个文件）
-- **完整离线包**：Release `v3.12.1` 的 `flyx-oneclick-3.12.1.tar.gz`，SHA256 `b110f0376221f395c09922bc5d167d5757dd3bca1247a896079a5fa2c65843aa`
+- **完整离线包**：Release `v3.12.1` 的 `flyx-oneclick-3.12.1.tar.gz`，SHA256 `1e052099a9c38d32cd1525e460f1ac53bb7503e3f3ff866de9d2a738868b7318`
 - **新增文件**：`flyx-github-install.sh`（一键脚本）、`README.md`、`安装使用说明书.md`、`原项目说明.md`、`RELEASE_NOTES.md`、`local-ssh/`、`http/`、`source/`、`original/`、`docs/screenshots/`，以及原样保留的 `LICENSE`、`LICENSE-APACHE`、`NOTICE`。完整清单与原文件校验见 **[原项目说明.md](原项目说明.md)**。
 - **Release 资产**：`flyx-oneclick-3.12.1.tar.gz`、`.sha256`、`flyx-github-install.sh`、`flyx-3.12.1-source.tar.gz`、`OFFLINE_PACKAGE_SHA256SUMS.txt`（说明见 [RELEASE_NOTES.md](RELEASE_NOTES.md)）。
 - **原项目源码备份仓库**：<https://github.com/YTHJ/flyx>

@@ -3,6 +3,13 @@
 原项目 `kure29/flyx` 已于 2026-12-17 删库停更。本 Release 提供 FLYX 3.12.1 的**完整离线安装包**，
 配合本仓库脚本，可完全离线安装面板与节点 Agent（支持 amd64 / arm64）。
 
+## 2026-12-21 更新（离线包重新打包）
+
+- 一键安装脚本新增共享开关 `share`：`sudo bash flyx-install.sh share on|status|off`，用于启停 8080 节点安装脚本分发服务；原 `serve` / `serve-stop` 继续兼容。
+- 分发服务加固：只允许共享完整离线包目录，拒绝面板部署目录（如 `/opt/flyx-panel`）及任何包含 `.env` 的目录；Caddy（docker 模式）与 python3 模式都会隐藏点文件、关闭目录列表，`.env` 无法通过 8080 下载。
+- 离线包 `flyx-oneclick-3.12.1.tar.gz` 重新打包，SHA256 更新为 `1e052099a9c38d32cd1525e460f1ac53bb7503e3f3ff866de9d2a738868b7318`。
+- `README.md`、`安装使用说明书.md`、各子目录 README 同步补充共享开关说明。
+
 ## 两个版本（分不同文件夹）
 
 | 版本 | 仓库目录 | 一键命令 |
@@ -21,7 +28,7 @@
 
 | 资产 | 说明 | SHA256 |
 | --- | --- | --- |
-| `flyx-oneclick-3.12.1.tar.gz` | 完整离线包（约 938 MiB，含 amd64 + arm64） | `b110f0376221f395c09922bc5d167d5757dd3bca1247a896079a5fa2c65843aa` |
+| `flyx-oneclick-3.12.1.tar.gz` | 完整离线包（约 938 MiB，含 amd64 + arm64） | `1e052099a9c38d32cd1525e460f1ac53bb7503e3f3ff866de9d2a738868b7318` |
 | `flyx-oneclick-3.12.1.tar.gz.sha256` | 离线包 SHA256 校验文件 | - |
 | `flyx-github-install.sh` | GitHub 一键下载并自动运行脚本副本 | - |
 | `flyx-3.12.1-source.tar.gz` | 原项目源码归档副本（未修改） | `ee68ee419fb1fc67c664162c2af2889ce0fd4a0c65e2e1592b41586ca557a23b` |

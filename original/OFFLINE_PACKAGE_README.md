@@ -63,9 +63,13 @@ HTTP 模式会自动按 `SHA256SUMS.txt` 校验下载到的每个文件，校验
 | `sudo bash flyx-install.sh agent -a 面板IP:6365 -s 密钥 --agent-mode compose` | 只装 Agent（docker compose） |
 | `sudo bash flyx-install.sh docker` | 只装 Docker + compose（离线） |
 | `sudo bash flyx-install.sh kernels` | 预置离线内核到 `/etc/flyx-agent/kernels` |
-| `sudo bash flyx-install.sh serve` | 启动 8080 分发服务（默认 docker 模式） |
+| `sudo bash flyx-install.sh share on` | 开启节点安装脚本共享（启动 8080 分发服务，默认 docker 模式） |
+| `sudo bash flyx-install.sh share status` | 查看共享状态 |
+| `sudo bash flyx-install.sh share off` | 关闭共享（停止分发服务） |
+| `sudo bash flyx-install.sh share on --serve-mode python3` | 用 python3 启动分发服务（不依赖 Docker） |
+| `sudo bash flyx-install.sh serve` | 启动 8080 分发服务（等价 share on，默认 docker 模式） |
 | `sudo bash flyx-install.sh serve --serve-mode python3` | 用 python3 启动分发服务（不依赖 Docker） |
-| `sudo bash flyx-install.sh serve-stop` | 停止分发服务 |
+| `sudo bash flyx-install.sh serve-stop` | 停止分发服务（等价 share off） |
 | `sudo bash flyx-install.sh uninstall-panel --purge --yes` | 彻底卸载面板（删除数据卷） |
 | `sudo bash flyx-install.sh uninstall-agent --purge --yes` | 彻底卸载 Agent（删除数据目录） |
 | `sudo bash flyx-install.sh verify` | 校验离线包完整性 |
@@ -107,8 +111,13 @@ HTTP 模式会自动按 `SHA256SUMS.txt` 校验下载到的每个文件，校验
    Xray `latest` 或 `26.11.9`、sing-box `1.14.10`、Snell `5.0.1` / `6.0.0` / `4.1.1`、
    Mieru `3.41.0`、realm `2.9.6`，以及 ShadowTLS 0.2.25（Snell 附加组件）。
 4. **自定义分发端口**：serve 默认 8080。若想换端口，需重装面板时加
-   `--dist-url http://服务器IP:端口 --no-serve`，再 `sudo bash flyx-install.sh serve --port 端口`。
-5. 卸载默认保留数据；要彻底删除请加 `--purge --yes`。
+   `--dist-url http://服务器IP:端口 --no-serve`，再 `sudo bash flyx-install.sh share on --port 端口`。
+5. **共享开关与 `.env` 安全**：
+   - 在离线包目录内可随时用 `sudo bash flyx-install.sh share on` / `share status` / `share off` 开关节点安装脚本共享。
+   - 共享服务只允许指向完整离线包目录；如果目录是面板部署目录（如 `/opt/flyx-panel`）或包含 `.env`，会直接拒绝启动。
+   - docker 模式（Caddy）和 python3 模式都会隐藏点文件、关闭目录列表，`.env` 无法通过 8080 下载。
+   - 不要把 `.env` 复制进离线包/分发目录；装完节点后建议 `sudo bash flyx-install.sh share off` 关闭共享，或用防火墙限制来源 IP。
+6. 卸载默认保留数据；要彻底删除请加 `--purge --yes`。
 
 ---
 
@@ -121,7 +130,7 @@ flyx-oneclick/
 ├── SHA256SUMS.txt       所有文件的 SHA256 校验值
 ├── README.md            本说明
 ├── scripts/             各模块脚本（install-panel / install-agent / install-docker /
-│                        prepare-kernels / serve / uninstall-* / verify）
+│                        prepare-kernels / serve / share_http.py / uninstall-* / verify）
 ├── configs/             面板 docker-compose 配置（IPv4 / IPv6）
 ├── images/              面板/Agent/数据库/Caddy 镜像（tar）
 ├── agent-binaries/      Agent 原生二进制（amd64 / arm64）
